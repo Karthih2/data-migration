@@ -160,13 +160,6 @@ pip install -r requirements.txt
 
 ### 👤 Karthick S
 
-<a href="https://github.com/Karthih2">
-  <img src="https://img.shields.io/badge/GitHub-Karthih2-181717?style=for-the-badge&logo=github&logoColor=white">
-</a>
-<a href="https://grouplens.org/datasets/movielens/">
-  <img src="https://img.shields.io/badge/Dataset-MovieLens-4DB33D?style=for-the-badge&logo=databricks&logoColor=white">
-</a>
-
 <sub>Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</sub>
 
 </div>
