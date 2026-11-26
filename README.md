@@ -158,8 +158,6 @@ pip install -r requirements.txt
 
 <div align="center">
 
-### 👤 Karthick S
-
 <sub>Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</sub>
 
 </div>
