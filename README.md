@@ -158,7 +158,6 @@ pip install -r requirements.txt
 
 <div align="center">
 
-<sub>Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</sub>
+<h4 algin = "center">Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</h4>
 
-</div>
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:4479A1,100:4DB33D&height=120&section=footer&animation=twinkling" width="100%"/>
