@@ -1,6 +1,8 @@
 <img src="https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb" width="100%">
-<h1 align="center">🔄 Relational to NoSQL Migration</h1>
+
+<h1 align="center">🔄 MySQL to MongoDB Migration</h1>
 <p align="center"><b>ETL • Denormalization • Query-Driven Design</b></p>
+
 <p align="center">
   <img src="https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white">
   <img src="https://img.shields.io/badge/MySQL-Relational-blue?logo=mysql&logoColor=white">
@@ -9,24 +11,31 @@
   <img src="https://img.shields.io/badge/Data%20Modeling-Schema%20Design-critical">
   <img src="https://img.shields.io/badge/Project-Complete-success">
 </p>
-<p align="center">A complete migration workflow demonstrating how a normalized relational movie database (MySQL) is transformed into a denormalized document database (MongoDB) — covering data modeling, ETL, and performance optimization on a MovieLens-style dataset.</p>
 
 ---
 
-## 📋 Project Overview
+## 📌 Executive Summary
 
-**Key Features:**
-- **Complete ETL Pipeline** — extract from MySQL, transform to document model, load into MongoDB
-- **Data Denormalization** — embedded documents and arrays for optimized query performance
-- **Schema Design** — document structure balancing read/write patterns
-- **Index Optimization** — strategic indexing for common query patterns
-- **Data Validation** — migration verification with count comparisons and integrity checks
+This project migrates a **MovieLens movie database from MySQL to MongoDB**: 9,742 movies, 100,836 ratings and 610 users.
+
+The goal wasn't just to copy tables into collections. I **redesigned the data model** around how the data is actually read. In MySQL, building a full view of one movie (its links, ratings and tags) takes several JOINs. In MongoDB, it's one document and one query.
+
+The whole pipeline is built in Python. It extracts data from MySQL, reshapes it into documents, loads it into MongoDB, adds indexes and checks that every record made it across. **The result: a 100% match on every entity.**
 
 ---
 
-## 🗄️ Database Schemas
+## 🧭 About the Project
 
-### MySQL Schema (Source) — 4 normalized tables
+Relational databases are built to avoid duplicate data. Document databases are built around how data is read. Moving from one to the other means rethinking the structure, not just converting the format.
+
+This project shows that process from start to finish on real data. It covers deciding what to embed and what to keep separate, pre-calculating values that are expensive to compute every time, and choosing indexes for the queries that actually get run.
+
+---
+
+## ✅ What I Did
+
+### 1. Built the MySQL source database
+I loaded the MovieLens CSV files (`Dataset/`) into MySQL using the scripts in `SQL Codes/`. That gave me 4 normalized tables:
 
 | Table | Columns |
 |---|---|
@@ -35,12 +44,38 @@
 | `ratings` | `userId`, `movieId` (FK), `rating`, `rating_time` |
 | `movie_tags` | `userId`, `movieId` (FK), `tag`, `tag_time` |
 
-### MongoDB Schema (Target) — 3 collections with embedded documents
+### 2. Designed the MongoDB data model
+Before writing any migration code, I planned the target structure based on the questions the database needs to answer: *"Show me this movie"*, *"Find top-rated movies in a genre"*, *"What has this user been doing recently?"*. Both models are documented in `data_models/`.
 
-**`movies`**
+That led to 3 collections:
+- **`movies`**: everything about a movie in one place
+- **`ratings`**: every individual rating, kept as its own collection
+- **`users`**: a ready-made summary of each user's activity
+
+### 3. Extracted the data
+I connected to MySQL with PyMySQL and pulled every table into Pandas DataFrames. Movies and links were joined during extraction, so each movie arrived with its IMDb and TMDb IDs attached.
+
+### 4. Transformed the data into documents
+This is where most of the work happened.
+
+**Movies**
+- Pulled the release year out of titles with regex (`"Toy Story (1995)"` → `1995`)
+- Split pipe-separated genres into arrays (`"Action|Comedy"` → `["Action", "Comedy"]`), so MongoDB can query them directly
+- Nested IMDb/TMDb IDs inside a `links` object
+- Calculated each movie's **average rating** and **rating count** from the ratings table and stored them on the movie
+- Grouped all tags for each movie and counted how often each tag was used
+
+**Users**
+- Grouped all ratings and tags by user
+- Calculated each user's total ratings, average rating and total tags
+- Kept each user's **10 most recent ratings and tags**, so the document stays small however active the user is
+
+**Ratings**
+- Converted rating timestamps into proper dates so they can be sorted and filtered by time
+
+The result is a `movies` document like this:
 ```json
 {
-  "_id": ObjectId,
   "movieId": 1,
   "title": "Toy Story",
   "genres": ["Adventure", "Animation", "Children", "Comedy", "Fantasy"],
@@ -48,256 +83,91 @@
   "links": { "imdbId": "0114709", "tmdbId": 862 },
   "averageRating": 3.92,
   "ratingCount": 215,
-  "tags": [
-    {"tag": "fun", "tagCount": 1},
-    {"tag": "pixar", "tagCount": 3}
-  ]
+  "tags": [{ "tag": "fun", "tagCount": 1 }, { "tag": "pixar", "tagCount": 3 }]
 }
 ```
 
-**`ratings`**
-```json
-{
-  "_id": ObjectId,
-  "userId": 1,
-  "movieId": 1,
-  "rating": 4.0,
-  "rating_time": ISODate("2000-07-31T00:15:03Z")
-}
-```
+### 5. Loaded into MongoDB
+I inserted all three collections in bulk with PyMongo's `insert_many`.
 
-**`users`**
-```json
-{
-  "_id": ObjectId,
-  "userId": 1,
-  "stats": {
-    "totalRatings": 232,
-    "averageRating": 4.23,
-    "totalTags": 13
-  },
-  "recentRatings": [
-    {"movieId": 150, "rating": 5.0, "rating_time": ISODate}
-  ],
-  "recentTags": [
-    {"movieId": 260, "tag": "classic", "timestamp": ISODate}
-  ]
-}
-```
+### 6. Added indexes
+Each index matches a real query pattern:
+
+| Collection | Index | Why |
+|---|---|---|
+| `movies` | `movieId` (unique) | Fast lookup, prevents duplicates |
+| `movies` | `genres` | Filter movies by genre |
+| `movies` | `title` (text) | Search movies by name |
+| `ratings` | `userId` + `rating_time` | A user's ratings, newest first |
+| `ratings` | `movieId` | All ratings for a movie |
+| `users` | `userId` (unique) | Fast user profile lookup |
+
+### 7. Validated the migration
+I compared record counts between MySQL and MongoDB for every entity and plotted the comparison with Matplotlib (`visualizations/`).
 
 ---
 
-## 🔄 Migration Process
+## 📊 Results
 
-### 1️⃣ Data Extraction
-Connect to MySQL and pull from all four tables:
-```python
-conn = pymysql.connect(host=host, user=user, password=password, database=database)
-movies_df = pd.read_sql("SELECT m.*, l.imdbId, l.tmdbId FROM movies m LEFT JOIN links l ON m.movieId = l.movieId", conn)
-```
-
-### 2️⃣ Data Transformation
-**Movie documents:**
-- Extract release year from title via regex
-- Split pipe-delimited genres into arrays
-- Embed link info as nested objects
-- Calculate and embed rating statistics
-- Aggregate and embed tag information
-
-**User documents:**
-- Aggregate all ratings and tags per user
-- Calculate stats (total ratings, average rating, total tags)
-- Maintain recent activity (top 10 ratings and tags by timestamp)
-
-### 3️⃣ Data Loading
-```python
-db.movies.insert_many(movies_df.to_dict('records'))
-db.ratings.insert_many(ratings_df.to_dict('records'))
-db.users.insert_many(users_list)
-```
-
-### 4️⃣ Index Creation
-```python
-# Movies collection
-db.movies.create_index('movieId', unique=True)
-db.movies.create_index('genres')
-db.movies.create_index([('title', 'text')])
-
-# Ratings collection
-db.ratings.create_index([('userId', 1), ('rating_time', -1)])
-db.ratings.create_index('movieId')
-
-# Users collection
-db.users.create_index('userId', unique=True)
-```
-
----
-
-## 📊 Migration Results
-
-| Entity | MySQL Count | MongoDB Count | Status |
+| Entity | MySQL | MongoDB | Status |
 |---|---|---|---|
-| Movies | 9,742 | 9,742 | ✅ Complete |
-| Ratings | 100,836 | 100,836 | ✅ Complete |
-| Users | 610 | 610 | ✅ Complete |
+| Movies | 9,742 | 9,742 | ✅ Match |
+| Ratings | 100,836 | 100,836 | ✅ Match |
+| Users | 610 | 610 | ✅ Match |
+
+**What this means:** no data was lost or duplicated during the migration. Every movie and every rating in MySQL exists in MongoDB. The 610 users match the number of unique users in the MySQL ratings data, so every user who rated a movie has a profile.
+
+The difference is in **how the data is used**. A movie page that needed multiple JOINs in MySQL is now a single document read in MongoDB, with ratings and tags already summarized. The count comparison charts are in `visualizations/`.
 
 ---
 
-## 🛠️ Technologies Used
+## 🧠 Design Decisions
 
-<p align="left">
-  <img src="https://img.shields.io/badge/Python%203.x-Core%20Language-3776AB?style=flat-square&logo=python&logoColor=white">
-  <img src="https://img.shields.io/badge/PyMySQL-MySQL%20Connector-4479A1?style=flat-square&logo=mysql&logoColor=white">
-  <img src="https://img.shields.io/badge/PyMongo-MongoDB%20Driver-47A248?style=flat-square&logo=mongodb&logoColor=white">
-  <img src="https://img.shields.io/badge/Pandas-Data%20Transformation-150458?style=flat-square&logo=pandas&logoColor=white">
-  <img src="https://img.shields.io/badge/Matplotlib-Visualization-11557C?style=flat-square&logo=plotly&logoColor=white">
-  <img src="https://img.shields.io/badge/python--dotenv-Env%20Config-ECD53F?style=flat-square&logo=python&logoColor=black">
-</p>
+- **Embedded vs. separate:** links and tags are small and always shown with the movie, so they're embedded. Ratings are high-volume and change constantly, so they live in their own collection.
+- **Pre-calculated stats:** storing `averageRating` and `ratingCount` on the movie makes reads instant. The trade-off is that a new rating also means updating the movie.
+- **Capped activity:** user documents hold only the latest 10 ratings and tags, which keeps them well under MongoDB's 16MB document limit.
 
 ---
 
-## 📁 Project Structure
+## 🚀 Run It
 
-```
-├── migration_script.ipynb              # Main migration script
-├── .env                                # Environment variables (not tracked)
-├── requirements.txt                    # Python dependencies
-│
-├── data_models/                        # Database schemas & datasets
-│   ├── MongoDB_MoviesDB_DataModel      # MongoDB data model
-│   └── MySql_MovieDB_DataModel         # MySQL data model
-│ 
-├── datasets/
-|    ├── README.txt                     # Dataset references
-│    ├── movies.csv
-│    ├── ratings.csv
-│    ├── tags.csv
-│    └── links.csv
-├── SQL Codes/                          # SQL Codes
-│    ├── links_sql.sql
-│    ├── movies_sql.sql
-│    └── tags_sql.sql
-│
-├── visualizations/                     # Migration result charts
-│   ├── movies_migration.png
-│   ├── ratings_migration.png
-│   └── users_migration.png
-│
-└── README.md                           # Project documentation
-```
-
----
-
-## 🚀 Getting Started
-
-### Prerequisites
-- Python 3.7+
-- MySQL Server
-- MongoDB Server
-- Access credentials for both databases
-
-### Installation
-
-**1. Clone the repository**
 ```bash
-git clone https://github.com/yourusername/mysql-mongodb-migration.git
-cd mysql-mongodb-migration
-```
-
-**2. Install dependencies**
-```bash
+git clone https://github.com/Karthih2/data-migration.git
+cd data-migration
 pip install -r requirements.txt
 ```
 
-**3. Configure environment variables** in `.env`
-```env
-# MySQL Configuration
-host=localhost
-user=your_mysql_user
-password=your_mysql_password
-database=moviesdb
-
-# MongoDB Configuration
-MONGO_URI=mongodb://localhost:27017/
-```
-
-**4. Run the migration**
-```bash
-python migration_script.py
-```
+1. Load the MySQL tables using the scripts in `SQL Codes/`
+2. Add your MySQL and MongoDB credentials to a `.env` file
+3. Run `data-migration.ipynb`
 
 ---
 
-## 📈 Key Learnings
+## 🛠️ Tech Stack
 
-### Database Design Decisions
-1. **Embedding vs. Referencing** — link info and tags embedded in `movies` for read optimization; ratings kept separate due to high volume and update frequency
-2. **Denormalization Trade-offs** — pre-calculated aggregates (`averageRating`, `ratingCount`) reduce query complexity at the cost of update complexity
-3. **Index Strategy** — compound index on `(userId, rating_time)` supports user activity queries; text index on `title` enables search
-4. **Array Fields** — genres stored as arrays enable multi-value queries via MongoDB's array operators
-
-### Performance Considerations
-- **Read Optimization** — embedded documents eliminate JOINs for common queries
-- **Write Trade-offs** — updates to ratings require updating movie aggregates
-- **Index Overhead** — strategic indexing balances query performance with storage cost
-- **Document Size** — kept under MongoDB's 16MB limit via recent-activity limits
-
----
-
-## 🔍 Sample Queries
-
-**Find all Action movies with high ratings:**
-```javascript
-db.movies.find({
-  genres: "Action",
-  averageRating: { $gte: 4.0 }
-})
-```
-
-**Get a user's recent activity:**
-```javascript
-db.users.findOne(
-  { userId: 1 },
-  { recentRatings: 1, recentTags: 1 }
-)
-```
-
-**Text search for movies:**
-```javascript
-db.movies.find({
-  $text: { $search: "toy story" }
-})
-```
-
----
-
-## 📝 Future Enhancements
-
-- [ ] Implement incremental migration for ongoing data sync
-- [ ] Add data validation and error handling
-- [ ] Create MongoDB aggregation pipeline examples
-- [ ] Implement rollback mechanism
-- [ ] Add unit tests for transformation logic
-- [ ] Performance benchmarking between MySQL and MongoDB queries
-
----
-
-## 🤝 Contributing
-Contributions, issues, and feature requests are welcome!
-
-## 👤 Author
-**Karthick S**
-
-## 🙏 Acknowledgments
-- MovieLens dataset for sample data structure
-- MongoDB documentation for best practices
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/PyMySQL-4479A1?style=flat-square&logo=mysql&logoColor=white">
+  <img src="https://img.shields.io/badge/PyMongo-47A248?style=flat-square&logo=mongodb&logoColor=white">
+  <img src="https://img.shields.io/badge/Pandas-150458?style=flat-square&logo=pandas&logoColor=white">
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=flat-square&logo=plotly&logoColor=white">
+  <img src="https://img.shields.io/badge/python--dotenv-ECD53F?style=flat-square&logo=python&logoColor=black">
+</p>
 
 ---
 
 <div align="center">
 
-✨ <i>This project demonstrates practical experience with database migration, ETL processes, and both relational and document-oriented database paradigms.</i> ✨
+### 👤 Karthick S
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=120&section=footer&animation=twinkling" width="100%"/>
+<a href="https://github.com/Karthih2">
+  <img src="https://img.shields.io/badge/GitHub-Karthih2-181717?style=for-the-badge&logo=github&logoColor=white">
+</a>
+<a href="https://grouplens.org/datasets/movielens/">
+  <img src="https://img.shields.io/badge/Dataset-MovieLens-4DB33D?style=for-the-badge&logo=databricks&logoColor=white">
+</a>
+
+<sub>Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</sub>
 
 </div>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4479A1,100:4DB33D&height=120&section=footer&animation=twinkling" width="100%"/>
