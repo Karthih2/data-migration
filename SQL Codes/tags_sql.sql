@@ -1,12 +1,12 @@
-CREATE TABLE moviesdb.movie_tags (
+CREATE TABLE movies.movie_tags (
     userId INT,
     movieId INT,
     tag VARCHAR(255),
     tag_time DATETIME
 );
 
-LOAD DATA LOCAL INFILE 'D:/Data Migration/Dataset/tags.csv'
-INTO TABLE moviesdb.movie_tags
+LOAD DATA LOCAL INFILE 'D:/data-migration/Dataset/tags.csv'
+INTO TABLE movies.movie_tags
 FIELDS TERMINATED BY ',' 
 LINES TERMINATED BY '\n'
 IGNORE 1 ROWS
