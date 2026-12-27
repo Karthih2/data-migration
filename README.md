@@ -1,7 +1,6 @@
 <img src="https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb" width="100%">
 
 <h1 align="center">🔄 MySQL to MongoDB Migration</h1>
-
 <p align="center"><b>ETL • Denormalization • Incremental Synchronization • Schema Evolution</b></p>
 
 <p align="center">
@@ -17,19 +16,19 @@
 
 ## 📌 Executive Summary
 
-This project migrates a **MovieLens database from MySQL to MongoDB**, containing 9,742 movies, 100,836 ratings and 610 users.
+This project migrates a **MovieLens database from MySQL to MongoDB**, containing 9,742 movies, 100,836 ratings and 610 distinct users.
 
-Instead of directly copying relational tables into MongoDB, I redesigned the data model around how the data is accessed. Movie information, links, genres, ratings and tags are transformed into document-oriented structures.
+Rather than directly copying relational tables into MongoDB, I redesigned the data model into document-oriented structures. Movie details, external links, genres, rating statistics and aggregated tags are organized to support efficient data access.
 
-The project goes beyond the initial migration with **incremental synchronization, schema evolution and migration validation**. This allows the system to process database changes, detect newly added columns and verify the migrated data.
+The project extends beyond the initial migration with **incremental synchronization, schema evolution and migration validation**. It captures source database changes, synchronizes newly added columns and validates the resulting MongoDB collections.
 
 ---
 
 ## 🧭 About the Project
 
-Relational databases organize data into tables, while document databases organize data into flexible documents. Migrating between them requires changes to the data structure and relationships.
+Relational databases organize data into tables, while document databases organize data into flexible documents. Migrating between them requires redesigning the data structure and relationships rather than simply converting the format.
 
-This project demonstrates that process using Python, MySQL and MongoDB. It covers data extraction, transformation, document design, indexing, change tracking, schema updates and validation.
+This project demonstrates that process using Python, MySQL and MongoDB. It covers data extraction, transformation, document modeling, indexing, change tracking, schema evolution and validation.
 
 ---
 
@@ -37,43 +36,41 @@ This project demonstrates that process using Python, MySQL and MongoDB. It cover
 
 ### 1. Built the MySQL source database
 
-I loaded the MovieLens CSV files (`Dataset/`) into MySQL using the scripts in `SQL Codes/`.
+I loaded the MovieLens CSV files from `Dataset/` into MySQL using the SQL scripts in `SQL Codes/`.
 
 The source database contains four tables:
 
-| Table            | Purpose                     |
-| ---------------- | --------------------------- |
-| `movies_details` | Movie information           |
-| `links`          | IMDb and TMDb identifiers   |
-| `ratings`        | User ratings and timestamps |
-| `movie_tags`     | Tags added by users         |
+| Table | Purpose |
+|---|---|
+| `movies_details` | Movie information |
+| `links` | IMDb and TMDb identifiers |
+| `ratings` | User ratings and timestamps |
+| `movie_tags` | Tags added by users |
 
-I also created two additional tables for incremental synchronization:
+I also created two tables to support incremental synchronization:
 
 - `change_log`: Stores database changes captured through triggers.
 - `sync_checkpoint`: Tracks the last processed change ID.
 
 ### 2. Designed the MongoDB data model
 
-I designed the target structure based on how movie and user information needs to be accessed.
+I redesigned the relational structure into three MongoDB collections:
 
-The migration produces three collections:
-
-- **`movies`**: Movie details, genres, links, rating statistics and aggregated tags.
-- **`ratings`**: Individual user ratings.
+- **`movies`**: Movie details, genres, external links, rating statistics and aggregated tags.
+- **`ratings`**: Individual user ratings stored as separate documents.
 - **`users`**: User statistics, recent ratings and recent tags.
 
-The design uses embedded documents and separate collections based on the data structure and access requirements.
+The design uses embedded documents for related movie information and separate collections for individual ratings.
 
 ### 3. Extracted the data
 
 I connected to MySQL using PyMySQL and retrieved the source records.
 
-Movie details and external links were combined during extraction so that the movie documents could contain their corresponding IMDb and TMDb identifiers.
+Movie details and external links were combined during extraction so that each movie document could contain its corresponding IMDb and TMDb identifiers.
 
 ### 4. Transformed the data into documents
 
-The extracted relational data was reshaped into MongoDB documents.
+I transformed the relational data into MongoDB document structures.
 
 **Movies**
 
@@ -91,7 +88,7 @@ The extracted relational data was reshaped into MongoDB documents.
 
 **Ratings**
 
-- Stored individual user ratings as separate documents with their associated movie and timestamp information.
+- Stored individual user ratings as separate documents with their associated movie IDs and timestamps.
 
 Example movie document:
 
@@ -118,26 +115,26 @@ Example movie document:
 
 I used PyMongo to insert the transformed data into the three MongoDB collections.
 
-The initial migration was implemented in `full-data-migration.ipynb`.
+The initial full migration was implemented in `full-data-migration.ipynb`.
 
 ### 6. Added indexes
 
-I created indexes based on the fields used for lookups and filtering.
+I created indexes to support movie lookups, genre filtering, title searches and user rating queries.
 
-| Collection | Index                  | Purpose             |
-| ---------- | ---------------------- | ------------------- |
-| `movies`   | `movieId` (unique)     | Movie lookup        |
-| `movies`   | `genres`               | Genre filtering     |
-| `movies`   | `title` (text)         | Movie title search  |
-| `ratings`  | `userId` + `timestamp` | User rating history |
-| `ratings`  | `movieId`              | Movie rating lookup |
-| `users`    | `userId` (unique)      | User lookup         |
+| Collection | Index | Purpose |
+|---|---|---|
+| `movies` | `movieId` (unique) | Movie lookup |
+| `movies` | `genres` | Genre filtering |
+| `movies` | `title` (text) | Movie title search |
+| `ratings` | `userId` + `timestamp` | User rating history |
+| `ratings` | `movieId` | Movie rating lookup |
+| `users` | `userId` (unique) | User lookup |
 
 ### 7. Implemented incremental synchronization (V2)
 
-I implemented incremental synchronization in `src/incremental_sync.py` to process changes made to the MySQL source database without repeating the full migration.
+I implemented incremental synchronization in `src/incremental_sync.py` to process MySQL changes without repeating the full migration.
 
-- Created MySQL triggers to capture INSERT, UPDATE and DELETE operations across the four source tables.
+- Created triggers to capture INSERT, UPDATE and DELETE operations across the four source tables.
 - Stored changes in `change_log`.
 - Used `sync_checkpoint` to track processed changes.
 - Identified affected movie and user records.
@@ -149,20 +146,21 @@ I implemented incremental synchronization in `src/incremental_sync.py` to proces
 I implemented schema evolution in `src/schema_evolution.py` to detect newly added columns in the MySQL `movies_details` table.
 
 - Used MySQL `information_schema` to detect new columns.
-- Added the new `language` column to existing MongoDB movie documents.
-- Used bulk updates to synchronize the field.
-- Stored synchronized column information in MongoDB metadata.
+- Detected the newly added `language` column.
+- Synchronized the column into existing MongoDB movie documents using bulk updates.
+- Stored synchronized column information in the `schema_sync_metadata` collection.
 - Validated the updated documents.
+- Skipped synchronization when no new columns were detected.
 
 ### 9. Implemented migration validation (V4)
 
-I created `src/migration_validation.py` to verify the migrated data.
+I created `src/migration_validation.py` to validate the migrated data.
 
 The validation checks include:
 
 - Movie and rating record count comparison.
-- Distinct user count comparison.
-- Duplicate ID detection across MongoDB collections.
+- Distinct user count comparison using both MySQL `ratings` and `movie_tags`.
+- Duplicate ID detection in MongoDB collections.
 - Required field validation.
 - Validation execution time measurement.
 
@@ -170,28 +168,34 @@ The validation checks include:
 
 ## 📊 Results
 
-| Entity         |   MySQL | MongoDB | Status   |
-| -------------- | ------: | ------: | -------- |
-| Movies         |   9,742 |   9,742 | ✅ Match |
-| Ratings        | 100,836 | 100,836 | ✅ Match |
-| Distinct Users |     610 |     610 | ✅ Match |
+### Migration Record Counts
 
-**V4 Validation Results**
+| Entity | MySQL | MongoDB | Status |
+|---|---:|---:|---|
+| Movies | 9,742 | 9,742 | ✅ Match |
+| Ratings | 100,836 | 100,836 | ✅ Match |
+| Distinct Users | 610 | 610 | ✅ Match |
 
-| Check                    | Result    |
-| ------------------------ | --------- |
-| Record count validation  | ✅ Passed |
-| User count validation    | ✅ Passed |
-| Duplicate ID validation  | ✅ Passed |
+### V4 Validation Results
+
+| Check | Result |
+|---|---|
+| Record count validation | ✅ Passed |
+| User count validation | ✅ Passed |
+| Duplicate ID validation | ✅ Passed |
 | Missing field validation | ✅ Passed |
-| Overall validation       | ✅ Passed |
+| Overall validation | ✅ Passed |
+
+**Validation Summary**
 
 - Total checks: 5
 - Passed checks: 5
 - Failed checks: 0
 - Validation execution time: **1.0181 seconds**
 
-The validation confirms matching record counts, no duplicate IDs and no missing required fields in the checked collections.
+The validation confirmed matching record counts, zero duplicate IDs and zero missing required fields in the checked collections.
+
+The execution time represents the validation process, excluding database connection setup and the initial migration.
 
 ---
 
@@ -200,12 +204,14 @@ The validation confirms matching record counts, no duplicate IDs and no missing 
 - **Embedded vs. separate:** Movie links and aggregated tags are embedded in movie documents. Individual ratings remain in a separate collection.
 - **Pre-calculated statistics:** Average ratings, rating counts and user statistics are calculated during transformation to reduce repeated aggregation during reads.
 - **Limited user activity:** Only the 10 most recent ratings and tags are stored in each user document.
-- **Incremental synchronization:** Change logs and checkpoints allow the system to process source database changes.
-- **Schema evolution:** Newly added source columns can be detected and synchronized into existing MongoDB documents.
+- **Incremental synchronization:** Change logs and checkpoints allow the system to process source database changes without repeating the full migration.
+- **Schema evolution:** Newly added columns in `movies_details` can be detected and synchronized into existing MongoDB documents.
 
 ---
 
 ## 🚀 Run It
+
+Clone the repository and install the dependencies:
 
 ```bash
 git clone https://github.com/Karthih2/data-migration.git
@@ -214,11 +220,25 @@ pip install -r requirements.txt
 ```
 
 1. Load the MySQL tables using the scripts in `SQL Codes/`.
-2. Add MySQL and MongoDB credentials to a `.env` file.
+2. Add your MySQL and MongoDB credentials to a `.env` file.
 3. Run the initial migration using `full-data-migration.ipynb`.
-4. Run incremental synchronization using `py -3.10 src/incremental_sync.py`.
-5. Run schema evolution using `py -3.10 src/schema_evolution.py`.
-6. Run migration validation using `py -3.10 src/migration_validation.py`.
+4. Run incremental synchronization:
+
+```bash
+py -3.10 src/incremental_sync.py
+```
+
+5. Run schema evolution:
+
+```bash
+py -3.10 src/schema_evolution.py
+```
+
+6. Run migration validation:
+
+```bash
+py -3.10 src/migration_validation.py
+```
 
 ---
 
