@@ -1,4 +1,4 @@
-&#x20;\<img src="[https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb](https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge\&logo=mongodb)" width="100%">
+<img src="[https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb](https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge\&logo=mongodb)" width="100%">
 
 \<h1 align="center">🔄 MySQL to MongoDB Migration\</h1> \<p align="center">\<b>ETL • Denormalization • Incremental Synchronization • Schema Evolution\</b>\</p>
 
