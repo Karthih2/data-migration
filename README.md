@@ -1,8 +1,17 @@
-<img src="[https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb](https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge\&logo=mongodb)" width="100%">
+<img src="https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb" width="100%">
 
-\<h1 align="center">🔄 MySQL to MongoDB Migration\</h1> \<p align="center">\<b>ETL • Denormalization • Incremental Synchronization • Schema Evolution\</b>\</p>
+<h1 align="center">🔄 MySQL to MongoDB Migration</h1>
 
-\<p align="center">   \<img src="[https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white](https://img.shields.io/badge/Python-3.10+-blue?logo=python\&logoColor=white)">   \<img src="[https://img.shields.io/badge/MySQL-Relational-blue?logo=mysql&logoColor=white](https://img.shields.io/badge/MySQL-Relational-blue?logo=mysql\&logoColor=white)">   \<img src="[https://img.shields.io/badge/MongoDB-Document--Oriented-green?logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-Document--Oriented-green?logo=mongodb\&logoColor=white)">   \<img src="[https://img.shields.io/badge/ETL-Data%20Migration-orange](https://img.shields.io/badge/ETL-Data%20Migration-orange)">   \<img src="[https://img.shields.io/badge/Data%20Modeling-Schema%20Design-critical](https://img.shields.io/badge/Data%20Modeling-Schema%20Design-critical)">   \<img src="[https://img.shields.io/badge/Project-Complete-success](https://img.shields.io/badge/Project-Complete-success)"> \</p>
+<p align="center"><b>ETL • Denormalization • Incremental Synchronization • Schema Evolution</b></p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.10+-blue?logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/MySQL-Relational-blue?logo=mysql&logoColor=white">
+  <img src="https://img.shields.io/badge/MongoDB-Document--Oriented-green?logo=mongodb&logoColor=white">
+  <img src="https://img.shields.io/badge/ETL-Data%20Migration-orange">
+  <img src="https://img.shields.io/badge/Data%20Modeling-Schema%20Design-critical">
+  <img src="https://img.shields.io/badge/Project-Complete-success">
+</p>
 
 ---
 
@@ -58,7 +67,7 @@ The design uses embedded documents and separate collections based on the data st
 
 ### 3. Extracted the data
 
-I connected MySQL using PyMySQL and retrieved the source records.
+I connected to MySQL using PyMySQL and retrieved the source records.
 
 Movie details and external links were combined during extraction so that the movie documents could contain their corresponding IMDb and TMDb identifiers.
 
@@ -161,16 +170,16 @@ The validation checks include:
 
 ## 📊 Results
 
-| Entity         |   MySQL | MongoDB | Status  |
-| -------------- | ------: | ------: | ------- |
+| Entity         |   MySQL | MongoDB | Status   |
+| -------------- | ------: | ------: | -------- |
 | Movies         |   9,742 |   9,742 | ✅ Match |
 | Ratings        | 100,836 | 100,836 | ✅ Match |
 | Distinct Users |     610 |     610 | ✅ Match |
 
 **V4 Validation Results**
 
-| Check                    | Result   |
-| ------------------------ | -------- |
+| Check                    | Result    |
+| ------------------------ | --------- |
 | Record count validation  | ✅ Passed |
 | User count validation    | ✅ Passed |
 | Duplicate ID validation  | ✅ Passed |
@@ -215,20 +224,20 @@ pip install -r requirements.txt
 
 ## 🛠️ Tech Stack
 
-\<p align="left">
-&#x20; \<img src="[https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white](https://img.shields.io/badge/Python-3776AB?style=flat-square\&logo=python\&logoColor=white)">
-&#x20; \<img src="[https://img.shields.io/badge/PyMySQL-4479A1?style=flat-square&logo=mysql&logoColor=white](https://img.shields.io/badge/PyMySQL-4479A1?style=flat-square\&logo=mysql\&logoColor=white)">
-&#x20; \<img src="[https://img.shields.io/badge/PyMongo-47A248?style=flat-square&logo=mongodb&logoColor=white](https://img.shields.io/badge/PyMongo-47A248?style=flat-square\&logo=mongodb\&logoColor=white)">
-&#x20; \<img src="[https://img.shields.io/badge/Matplotlib-11557C?style=flat-square&logo=matplotlib&logoColor=white](https://img.shields.io/badge/Matplotlib-11557C?style=flat-square\&logo=matplotlib\&logoColor=white)">
-&#x20; \<img src="[https://img.shields.io/badge/python--dotenv-ECD53F?style=flat-square&logo=python&logoColor=black](https://img.shields.io/badge/python--dotenv-ECD53F?style=flat-square\&logo=python\&logoColor=black)">
-\</p>
+<p align="left">
+  <img src="https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white">
+  <img src="https://img.shields.io/badge/PyMySQL-4479A1?style=flat-square&logo=mysql&logoColor=white">
+  <img src="https://img.shields.io/badge/PyMongo-47A248?style=flat-square&logo=mongodb&logoColor=white">
+  <img src="https://img.shields.io/badge/Matplotlib-11557C?style=flat-square&logo=matplotlib&logoColor=white">
+  <img src="https://img.shields.io/badge/python--dotenv-ECD53F?style=flat-square&logo=python&logoColor=black">
+</p>
 
 ---
 
-\<div align="center">
+<div align="center">
 
-\<h4 align="center">Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful\</h4>
+<h4 align="center">Built with Python, MySQL & MongoDB · ⭐ Star this repo if you found it useful</h4>
 
-\<img src="[https://capsule-render.vercel.app/api?type=waving&color=0:4479A1,100:4DB33D&height=120&section=footer&animation=twinkling](https://capsule-render.vercel.app/api?type=waving\&color=0:4479A1,100:4DB33D\&height=120\&section=footer\&animation=twinkling)" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:4479A1,100:4DB33D&height=120&section=footer&animation=twinkling" width="100%"/>
 
-\</div>
+</div>
