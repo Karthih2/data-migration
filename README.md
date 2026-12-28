@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb" alt="MySQL to MongoDB Migration">
+  <img src="https://img.shields.io/badge/MySQL%20to%20MongoDB-ETL%20%26%20Denormalization%20Migration-4DB33D?style=for-the-badge&logo=mongodb" alt="MySQL to MongoDB Migration" width="100%">
 </p>
 
 <h1 align="center">🔄 MySQL to MongoDB Migration</h1>
